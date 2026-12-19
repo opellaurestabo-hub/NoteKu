@@ -1,0 +1,293 @@
+<%- include('partials/head') %>
+  <div class="app-layout" id="appRoot">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka menu">
+          ☰
+        </button>
+        <a href="/" class="brand-link">
+          <span class="brand-badge">N</span>
+          <span class="brand-name">NoteKu</span>
+        </a>
+      </div>
+
+      <div class="search-wrapper">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Cari judul, isi catatan, kategori, atau tag..."
+          value="<%= filters.q %>"
+          aria-label="Cari catatan"
+        />
+        <button type="button" class="search-clear" id="searchClearBtn" aria-label="Bersihkan pencarian" hidden>
+          ✕
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <a href="/health" class="icon-btn" title="Status Kesehatan Sistem" aria-label="Status Kesehatan">
+          💚
+        </a>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Ganti tema" title="Ganti mode terang/gelap">
+          <span class="theme-icon-light">🌙</span>
+          <span class="theme-icon-dark">☀️</span>
+        </button>
+        <div class="user-pill" title="<%= user.email %>">
+          <span class="user-avatar"><%= user.name.charAt(0).toUpperCase() %></span>
+          <span class="user-name"><%= user.name %></span>
+        </div>
+        <form method="POST" action="/logout" class="logout-form">
+          <button type="submit" class="btn btn-sm btn-ghost">Keluar</button>
+        </form>
+      </div>
+    </header>
+
+    <!-- Main Shell -->
+    <div class="workspace">
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+      <aside class="sidebar" id="sidebar">
+        <button type="button" class="btn btn-primary btn-block new-note-btn" id="openNewNoteBtn">
+          + Catatan Baru
+        </button>
+
+        <nav class="sidebar-section" aria-label="Tampilan catatan">
+          <p class="sidebar-heading">Tampilan</p>
+          <button
+            type="button"
+            class="nav-item <%= filters.view === 'active' && !filters.pinned ? 'is-active' : '' %>"
+            data-view="active"
+            data-pinned="false"
+          >
+            <span>📝 Semua Catatan</span>
+            <span class="count-badge" id="activeCountBadge"><%= meta.activeCount %></span>
+          </button>
+          <button
+            type="button"
+            class="nav-item <%= filters.pinned ? 'is-active' : '' %>"
+            data-view="active"
+            data-pinned="true"
+          >
+            <span>📌 Disematkan</span>
+            <span class="count-badge" id="pinnedCountBadge"><%= meta.pinnedCount %></span>
+          </button>
+          <button
+            type="button"
+            class="nav-item <%= filters.view === 'archived' ? 'is-active' : '' %>"
+            data-view="archived"
+            data-pinned="false"
+          >
+            <span>🗄️ Arsip</span>
+            <span class="count-badge" id="archivedCountBadge"><%= meta.archivedCount %></span>
+          </button>
+        </nav>
+
+        <div class="sidebar-section">
+          <p class="sidebar-heading">Kategori</p>
+          <div class="chip-list" id="categoryList">
+            <button
+              type="button"
+              class="filter-chip <%= filters.category === 'all' ? 'is-active' : '' %>"
+              data-category="all"
+            >
+              Semua
+            </button>
+            <% meta.categories.forEach((cat) => { %>
+              <button
+                type="button"
+                class="filter-chip <%= filters.category.toLowerCase() === cat.toLowerCase() ? 'is-active' : '' %>"
+                data-category="<%= cat %>"
+              >
+                <%= cat %>
+              </button>
+            <% }) %>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <p class="sidebar-heading">Tag</p>
+          <div class="chip-list" id="tagList">
+            <button
+              type="button"
+              class="filter-chip <%= filters.tag === 'all' ? 'is-active' : '' %>"
+              data-tag="all"
+            >
+              Semua
+            </button>
+            <% meta.tags.forEach((t) => { %>
+              <button
+                type="button"
+                class="filter-chip <%= filters.tag.toLowerCase() === t.toLowerCase() ? 'is-active' : '' %>"
+                data-tag="<%= t %>"
+              >
+                #<%= t %>
+              </button>
+            <% }) %>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content-area">
+        <div class="content-toolbar">
+          <div>
+            <h1 class="page-title" id="viewTitle">
+              <% if (filters.view === 'archived') { %>
+                Catatan Diarsipkan
+              <% } else if (filters.pinned) { %>
+                Catatan Disematkan
+              <% } else { %>
+                Semua Catatan
+              <% } %>
+            </h1>
+            <p class="page-subtitle" id="resultSummary">
+              Menampilkan <%= notes.length %> catatan
+            </p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-sm btn-ghost" id="resetFiltersBtn" hidden>
+              Reset Filter
+            </button>
+            <button type="button" class="btn btn-primary mobile-create-btn" id="mobileNewNoteBtn">
+              + Catatan
+            </button>
+          </div>
+        </div>
+
+        <div id="notesContainer">
+          <!-- Initial server-rendered notes; hydrated & managed dynamically by app.js -->
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create / Edit Note Modal -->
+  <div class="modal-backdrop" id="noteModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+      <div class="modal-header">
+        <h2 id="noteModalTitle">Catatan Baru</h2>
+        <button type="button" class="icon-btn" id="closeNoteModalBtn" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="noteForm" class="modal-body">
+        <input type="hidden" id="noteId" />
+
+        <div class="form-group">
+          <label for="noteTitle">Judul Catatan</label>
+          <input
+            type="text"
+            id="noteTitle"
+            maxlength="200"
+            placeholder="Tulis judul yang jelas..."
+            required
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="noteCategory">Kategori</label>
+            <input
+              type="text"
+              id="noteCategory"
+              list="categorySuggestions"
+              maxlength="60"
+              placeholder="Umum, Kuliah, Pribadi..."
+              value="Umum"
+            />
+            <datalist id="categorySuggestions">
+              <option value="Umum"></option>
+              <option value="Kuliah"></option>
+              <option value="Pribadi"></option>
+              <option value="Pekerjaan"></option>
+              <option value="Ide"></option>
+              <option value="Panduan"></option>
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="noteTags">Tag (pisahkan dengan koma)</label>
+            <input
+              type="text"
+              id="noteTags"
+              placeholder="contoh: docker, uas, penting"
+            />
+          </div>
+        </div>
+
+        <div class="form-row align-center">
+          <div class="form-group">
+            <label>Warna Label</label>
+            <div class="color-picker" id="colorPicker">
+              <% colors.forEach((c) => { %>
+                <button
+                  type="button"
+                  class="color-dot color-<%= c %> <%= c === 'default' ? 'is-selected' : '' %>"
+                  data-color="<%= c %>"
+                  aria-label="Warna <%= c %>"
+                  title="<%= c %>"
+                ></button>
+              <% }) %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="notePinned" />
+              <span>Sematkan (Pin di atas)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="editor-header">
+            <label for="noteContent">Isi Catatan (Mendukung Markdown)</label>
+            <div class="editor-tabs">
+              <button type="button" class="tab-btn is-active" data-tab="write" id="tabWriteBtn">Tulis</button>
+              <button type="button" class="tab-btn" data-tab="preview" id="tabPreviewBtn">Pratinjau</button>
+            </div>
+          </div>
+          <textarea
+            id="noteContent"
+            rows="8"
+            maxlength="50000"
+            placeholder="Tulis catatan di sini... Mendukung **tebal**, *miring*, - daftar, - [ ] checklist, dan `kode`."
+          ></textarea>
+          <div id="notePreview" class="markdown-body preview-box" hidden></div>
+        </div>
+
+        <div class="alert alert-error" id="noteFormError" hidden></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelNoteBtn">Batal</button>
+          <button type="submit" class="btn btn-primary" id="saveNoteBtn">Simpan Catatan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteModal" hidden>
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-header">
+        <h2 id="deleteModalTitle">Hapus Catatan?</h2>
+        <button type="button" class="icon-btn" id="closeDeleteModalBtn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Apakah Anda yakin ingin menghapus catatan <strong id="deleteNoteName"></strong> secara permanen?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Batal</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script id="initialStateData" type="application/json"><%- JSON.stringify({ notes, meta, filters }).replace(/</g, '\\u003c') %></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

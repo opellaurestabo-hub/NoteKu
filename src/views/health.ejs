@@ -1,0 +1,47 @@
+<%- include('partials/head') %>
+  <main class="auth-shell">
+    <section class="auth-card health-card">
+      <div class="auth-brand">
+        <div class="brand-badge">N</div>
+        <div>
+          <h1>NoteKu Health</h1>
+          <p>Monitoring status aplikasi &amp; database</p>
+        </div>
+      </div>
+
+      <div class="health-status <%= healthy ? 'is-ok' : 'is-bad' %>">
+        <span class="status-dot"></span>
+        <span><%= healthy ? 'Sistem Sehat (OK)' : 'Gangguan Koneksi (Degraded)' %></span>
+      </div>
+
+      <dl class="health-metrics">
+        <div>
+          <dt>Aplikasi</dt>
+          <dd><%= health.app %> v<%= health.version %></dd>
+        </div>
+        <div>
+          <dt>Database PostgreSQL</dt>
+          <dd><%= health.database %></dd>
+        </div>
+        <div>
+          <dt>Latensi Query</dt>
+          <dd><%= health.latencyMs %> ms</dd>
+        </div>
+        <div>
+          <dt>Uptime</dt>
+          <dd><%= health.uptimeSeconds %> detik</dd>
+        </div>
+        <div>
+          <dt>Waktu Server</dt>
+          <dd><%= health.timestamp %></dd>
+        </div>
+      </dl>
+
+      <div class="health-actions">
+        <a href="/" class="btn btn-primary">Kembali ke NoteKu</a>
+        <a href="/health?format=json" class="btn btn-ghost">Lihat JSON</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

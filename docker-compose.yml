@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: noteku-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-noteku_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-noteku_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-noteku_db}
+    volumes:
+      - noteku_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-noteku_user} -d ${POSTGRES_DB:-noteku_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Untuk pull langsung dari Docker Hub, ganti `build` di atas dengan:
+    # image: <username_dockerhub>/noteku-web:latest
+    container_name: noteku-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 8080
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-noteku_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-noteku_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-noteku_db}
+      JWT_SECRET: ${JWT_SECRET:-ubah_jwt_secret_ini_saat_production}
+      DEMO_USER_NAME: ${DEMO_USER_NAME:-Pengguna Demo}
+      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-demo@noteku.id}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-demo1234}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health?format=json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  noteku_pgdata:
+    name: noteku_pgdata
